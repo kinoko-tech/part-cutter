@@ -105,7 +105,9 @@
   --shadow-paper: 0 1px 2px rgba(0, 0, 0, 0.55), 0 12px 30px rgba(0, 0, 0, 0.6);
 }
 
-html, body { height: 100%; }
+/* body grows with the page, so the sticky top bar stays up however far the page scrolls */
+html { height: 100%; }
+body { min-height: 100%; }
 [hidden] { display: none !important; }
 body {
   margin: 0;
@@ -176,7 +178,8 @@ p { margin: 0; }
 .main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 372px;
-  min-height: calc(100% - var(--bar-h));
+  min-height: calc(100vh - var(--bar-h));
+  min-height: calc(100dvh - var(--bar-h));
 }
 .mat {
   position: relative;
@@ -211,7 +214,8 @@ p { margin: 0; }
   .panel { position: static; max-height: none; border-left: 0; border-bottom: 1px solid var(--line); order: -1; padding: 18px 16px 22px; }
   .main[data-step="parts"] .panel, .main[data-step="fix"] .panel { order: 1; border-bottom: 0; border-top: 1px solid var(--line); }
   .mat { padding: 14px 16px 40px; }
-  .topbar { flex-wrap: wrap; gap: 6px 12px; padding: 8px 16px 6px; }
+  /* phones: the bar scrolls away and leaves the room to the score (the part tabs stay instead) */
+  .topbar { flex-wrap: wrap; gap: 6px 12px; padding: 8px 16px 6px; position: static; }
   .wordmark { font-size: 18px; }
   .tagline { display: none; }
   .steps { order: 3; flex-basis: 100%; justify-content: space-between; }
@@ -351,14 +355,29 @@ a.btn { text-decoration: none; }
   min-height: 34px;
   display: inline-flex; align-items: center; gap: 6px;
 }
-.tab[aria-selected="true"] { background: var(--marker-soft); border-color: var(--marker); color: var(--ink); }
+/* part tabs: the part being edited is the marked one */
+.tab[aria-current="true"] { background: var(--marker-soft); border-color: var(--marker); color: var(--ink); box-shadow: 0 0 0 1px var(--marker) inset; }
 .tab .sw-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--marker); }
-.tab[aria-pressed="true"] { background: var(--marker-soft); border-color: var(--marker); color: var(--ink); }
-.tab .chk { width: 9px; text-align: center; font-size: 12px; line-height: 1; color: var(--marker-ink); }
-.tab[aria-pressed="false"] .chk { width: 0; margin-right: -6px; }
+.tab .done { font-size: 12px; line-height: 1; color: var(--ok); margin-left: -2px; }
 .tab:disabled { opacity: 0.5; cursor: default; }
 .tab.add { border-style: dashed; }
-.tab .x { margin-left: 2px; font-size: 15px; line-height: 1; color: var(--ink-2); }
+.tabs.compact { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 5px; }
+.tabs.compact::-webkit-scrollbar { display: none; }
+.tabs.compact .tab { flex: none; min-height: 34px; padding: 4px 11px; }
+.tabs.compact .tab.add { min-width: 38px; justify-content: center; }
+/* output check boxes */
+.checks { display: flex; gap: 6px; flex-wrap: wrap; }
+.check {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 34px; padding: 4px 12px 4px 9px;
+  border: 1px solid var(--line-strong); border-radius: 8px;
+  background: var(--surface); font-weight: 600;
+}
+.check .box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--line-strong); display: grid; place-items: center; background: var(--surface); flex: none; }
+.check[aria-checked="true"] { border-color: var(--primary); background: var(--surface-2); }
+.check[aria-checked="true"] .box { background: var(--primary); border-color: var(--primary); }
+.check[aria-checked="true"] .box::after { content: ""; width: 4px; height: 8px; border: solid var(--on-primary); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.check:disabled { opacity: 0.5; cursor: default; }
 
 .pagelist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .pagelist li {
@@ -394,6 +413,25 @@ a.btn { text-decoration: none; }
 .matbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--mat-text); margin-bottom: 14px; flex-wrap: wrap; }
 .matbar .label { font-size: 13px; font-weight: 500; }
 .matbar .label .num { color: var(--mat-text-2); }
+/* part tabs above the score; on phones they stay in sight while scrolling the pages */
+.partbar { display: none; }
+@media (max-width: 900px) {
+  .partbar {
+    display: flex; align-items: center; gap: 8px;
+    position: sticky; top: 0; z-index: 12;
+    margin: -4px -16px 12px; padding: 7px 16px;
+    background: var(--mat); box-shadow: 0 6px 12px -8px rgba(0,0,0,.55);
+  }
+  .partbar .lbl { flex: none; font-size: 11.5px; font-weight: 600; color: var(--mat-text); white-space: nowrap; }
+  .partbar .tabs { min-width: 0; flex: 1; }
+  /* the four parts share the width evenly, so all of them are in sight */
+  .partbar .tabs .tab { flex: 1 1 0; min-width: 0; justify-content: center; padding: 4px 6px; font-size: 14px; gap: 5px; }
+  .partbar .tab { background: rgba(255,255,255,.94); border-color: rgba(255,255,255,.4); color: #22302b; }
+  .partbar .tab[aria-current="true"] { background: var(--marker); border-color: var(--marker); color: #2a1d00; box-shadow: none; }
+  .partbar .tab[aria-current="true"] .sw-dot { background: #2a1d00; }
+  .partbar .tab .done { color: #2f8a5b; }
+  .partbar .tab.add { background: transparent; color: var(--mat-text); border-color: rgba(255,255,255,.45); }
+}
 .zoom { display: inline-flex; align-items: center; gap: 2px; background: rgba(0,0,0,.18); border-radius: 9px; padding: 2px; }
 .zoom button { width: 34px; height: 30px; border: 0; border-radius: 7px; background: transparent; color: var(--mat-text); font-size: 18px; line-height: 1; }
 .zoom button:hover { background: rgba(255,255,255,.1); }
@@ -405,6 +443,31 @@ a.btn { text-decoration: none; }
 .sheet { position: relative; background: #fff; box-shadow: var(--shadow-paper); border-radius: 2px; overflow: hidden; }
 .sheet img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
 .sheet canvas.ov { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation; }
+/* handles on the edges of a frame being adjusted (big enough for a finger, never scroll the page) */
+.hdl { position: absolute; z-index: 6; box-sizing: border-box; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+/* the knob sits on the edge; the area a finger can grab reaches outward, away from the other handles */
+.hdl-top, .hdl-htop { margin-top: -35px; align-items: end; padding-bottom: 4px; }
+.hdl-bottom { margin-top: -9px; align-items: start; padding-top: 4px; }
+.hdl-left { margin-left: -35px; justify-items: end; padding-right: 4px; }
+.hdl-right { margin-left: -9px; justify-items: start; padding-left: 4px; }
+.hdl .knob { width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 3px solid #d9481f; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.hdl-htop .knob { border-color: #b0500f; border-style: dashed; }
+.hdl.drag .knob { transform: scale(1.25); background: #ffe9a8; }
+/* what can be done to the frame being adjusted */
+.editbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(0,0,0,.18);
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 6px;
+}
+@media (min-width: 901px) { .editbar { right: 372px; } }
+.editbar .eb-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.editbar .eb-acts { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+.editbar .eb-title { font-weight: 600; font-size: 13.5px; }
+.editbar .eb-hint { font-size: 12px; color: var(--ink-2); }
+.btn.danger { color: var(--warn); border-color: var(--warn); }
+body.editing { padding-bottom: 150px; }
+body.editing .toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .sheet.pending { aspect-ratio: 210 / 297; display: grid; place-items: center; color: #52605a; font-size: 13px; }
 .sheet .state {
   position: absolute; inset: 0; display: grid; place-items: center;
@@ -2859,7 +2922,7 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     }
     up = clamp(up + (opts.extraUp || 0) * sp, 0.3 * sp, Math.max(0.3 * sp, gapUp));
     down = clamp(down + (opts.extraDown || 0) * sp, 0.3 * sp, Math.max(0.3 * sp, gapDn));
-    const region = { x0, x1, topCurve: A.top, botCurve: B.bottom, up, down, sp, masks: [maskUp, maskDn].filter(Boolean) };
+    const region = { x0, x1, topCurve: A.top, botCurve: B.bottom, up, down, sp, maskUp, maskDn, masks: [maskUp, maskDn].filter(Boolean) };
     // header band above the first staff of the system (rehearsal marks, tempo, chords);
     // when the part itself starts with that staff, the band begins where the strip ends
     if (opts.header) {
@@ -3797,10 +3860,13 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     sample: false,
     busy: { total: 0, done: 0 },
     opening: 0,
+    editing: null, // { part, key }: the frame of one part on one system being adjusted by hand
   };
   function newPart(name) {
-    // on: chosen in the part tabs; every chosen part goes into the output (e.g. guitar + vocal)
-    const p = { id: 'p' + uid++, name, kind: null, ref: null, sel: {}, on: false, opts: Object.assign({}, partDefaults, { chords: null }) };
+    // on: goes to paper (output check boxes)
+    // sel: per system key, which staves the part takes there (auto from the reference, or by hand)
+    // edits: per system key, the frame moved by hand { a, b, up, down, x0, x1, hfrom, hoff }
+    const p = { id: 'p' + uid++, name, kind: null, ref: null, sel: {}, edits: {}, on: false, opts: Object.assign({}, partDefaults, { chords: null }) };
     state.parts.push(p);
     return p;
   }
@@ -3825,30 +3891,35 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     if (partKind(part) === 'vocal' && kinds.length) kinds.push('text');
     return kinds.length ? kinds : null;
   }
-  { const first = newPart('ドラム'); first.on = true; state.activePart = first.id; }
+  // the four parts of a band score are there from the start
+  for (const nm of ['ギター', 'ベース', 'ドラム', 'ボーカル']) newPart(nm);
+  state.parts[0].on = true;
+  state.activePart = state.parts[0].id;
   const activePart = () => state.parts.find((p) => p.id === state.activePart) || state.parts[0];
-  // the parts chosen in the part chips; at least one is always chosen and the edited part is one of them
+  // Two separate things:
+  //  - the part being edited (activePart): a tap on the score changes its staves. The part tabs
+  //    only switch this; they never add or remove anything.
+  //  - the parts that go to paper (part.on): check boxes. Several make one combined sheet.
   function fixChosen() {
-    if (!state.parts.some((p) => p.on)) (activePart() || state.parts[0]).on = true;
-    if (!activePart().on) state.activePart = state.parts.filter((p) => p.on).pop().id;
+    if (!state.parts.some((p) => p.on)) activePart().on = true;
   }
   const chosenParts = () => { fixChosen(); return state.parts.filter((p) => p.on); };
-  // step 3 chips: tap to add a part (and edit it), tap a chosen part to edit it,
-  // tap the part being edited once more to take it out
-  function tapPartChip(pt) {
-    if (!pt.on) { pt.on = true; state.activePart = pt.id; return; }
-    if (pt.id !== activePart().id) { state.activePart = pt.id; return; }
-    if (state.parts.filter((p) => p.on).length <= 1) return;
-    pt.on = false;
-    fixChosen();
+  // switch the edited part; when only one part is printed, the printed part follows the switch,
+  // a combination the user checked (guitar + vocal) stays as it is
+  function editPart(pt) {
+    if (state.parts.filter((p) => p.on).length <= 1) for (const p of state.parts) p.on = p === pt;
+    state.activePart = pt.id;
+    state.editing = null;
   }
-  // step 4 chips: plain on/off
+  // output check boxes (steps 3 and 4): plain on/off, the last one stays
   function tapOutputChip(pt) {
     if (!pt.on) { pt.on = true; return; }
     if (state.parts.filter((p) => p.on).length <= 1) return;
     pt.on = false;
-    fixChosen();
   }
+  // the other parts whose cut-out on this system contains staff idx
+  const covers = (sel, idx) => isChosen(sel) && idx >= sel.a && idx <= sel.b;
+  const ownersOf = (sys, idx, except) => state.parts.filter((q) => q !== except && q.ref && covers(q.sel[sys.key], idx));
 
   // ---------------------------------------------------------- downloads
   const downloadsReady = (window.claude && typeof window.claude.use === 'function')
@@ -3945,12 +4016,14 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     state.pages = [];
     state.sample = false;
     state.title = '';
-    for (const part of state.parts) { part.ref = null; part.sel = {}; }
+    for (const part of state.parts) { part.ref = null; part.sel = {}; part.edits = {}; }
+    state.editing = null;
     regionCache.clear();
   }
   function releasePage(p) {
     if (p.viewURL) URL.revokeObjectURL(p.viewURL);
     if (p.srcURL) URL.revokeObjectURL(p.srcURL);
+    sheetImgs.delete(p.id);
     p.proc = null;
   }
 
@@ -4071,8 +4144,11 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
       page.paperFound = !!(res.paper && res.paper.ok) || !!page.cornersN;
       page.proc = res;
       page.mmPerPx = (mmW || 210) / res.w;
+      const viewBlob = await grayToBlob(res.gray, res.w, res.h, 1600);
       if (page.viewURL) URL.revokeObjectURL(page.viewURL);
-      page.viewURL = URL.createObjectURL(await grayToBlob(res.gray, res.w, res.h, 1600));
+      page.viewURL = URL.createObjectURL(viewBlob);
+      page.viewW = res.w;
+      page.viewH = res.h;
       const nSys = res.det.systems.length;
       page.status = 'done';
       page.message = nSys ? `${nSys}段・${res.det.staves.length}譜表` : '五線が見つかりません';
@@ -4103,14 +4179,13 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
   }
   function afterProcessing() {
     propagateAll();
+    // parts without a staff yet start on the usual place in a band score (drums at the bottom ...)
+    let picked = false;
+    for (const p of state.parts) if (autoPick(p)) picked = true;
     if (!state.sample && state.step === 'load') {
       const done = state.pages.filter((p) => p.status === 'done').length;
       const bad = state.pages.length - done;
-      if (done) toast(bad ? `${done}ページを読み込みました（${bad}ページは要確認）` : `${done}ページを読み込みました。③パート選択で譜表をタップしてください`, 4200);
-    }
-    if (state.sample && !activePart().ref) {
-      const sys = docSystems()[0];
-      if (sys) setReference(activePart(), sys, sys.staves.length - 1);
+      if (done) toast(bad ? `${done}ページを読み込みました（${bad}ページは要確認）` : `${done}ページを読み込みました。③パート選択で${picked ? '、選ばれた譜表を確認してください' : '譜表をタップしてください'}`, 4200);
     }
     render();
   }
@@ -4159,7 +4234,8 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     const res = E.propagateSelection(systems, refIdx, ref.a, ref.b);
     systems.forEach((s, k) => {
       const cur = part.sel[s.key];
-      if (cur && (cur.mode === 'manual' || cur.mode === 'off') && k !== refIdx) {
+      // what the user chose by hand stays (also on the reference system)
+      if (cur && (cur.mode === 'manual' || cur.mode === 'off')) {
         if (cur.mode === 'manual' && cur.b >= s.staves.length) delete part.sel[s.key];
         else return;
       }
@@ -4176,36 +4252,79 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     for (const part of state.parts) if (part.ref) propagate(part);
   }
 
+  // What a tap on staff idx does to the part. The first choice of a part spreads over every page
+  // as a starting point; after that a tap changes only the system it was made on (guitar I here,
+  // guitar II there). Returns what happened.
   function tapStaff(part, sys, idx) {
-    if (!part.ref) { setReference(part, sys, idx); return; }
+    if (!part.ref) { setReference(part, sys, idx); return 'ref'; }
     const cur = part.sel[sys.key];
-    if (sys.key === part.ref.key) {
-      if (idx >= part.ref.a && idx <= part.ref.b) return;
-      setReference(part, sys, idx, true);
-      return;
-    }
-    if (isChosen(cur) && idx >= cur.a && idx <= cur.b) {
-      part.sel[sys.key] = { mode: 'off', prev: cur };
-      return;
-    }
+    // a tap only ever selects: tapping a staff that is already chosen changes nothing
+    if (isChosen(cur) && idx >= cur.a && idx <= cur.b) return 'same';
     const r = rangeFor(part, sys, idx);
     part.sel[sys.key] = { mode: 'manual', a: r.a, b: r.b, conf: 1 };
+    delete part.edits[sys.key];
+    return 'manual';
   }
-  function shiftRef(part, delta) {
-    const sys = docSystems().find((s) => s.key === part.ref.key);
-    if (!sys) return;
-    let idx = (delta < 0 ? part.ref.a : part.ref.b) + delta;
-    idx = Math.max(0, Math.min(sys.staves.length - 1, idx));
-    setReference(part, sys, idx, true);
+  // every system of the part on the staff chosen on this one (a fresh start from here)
+  function applyToAll(part, sys) {
+    const sel = part.sel[sys.key];
+    if (!isChosen(sel)) return;
+    const keep = part.edits[sys.key];
+    setReference(part, sys, sel.a);
+    part.edits = keep ? { [sys.key]: keep } : {};
   }
-  function extendRef(part, dir) {
-    const sys = docSystems().find((s) => s.key === part.ref.key);
-    if (!sys) return;
-    const r = part.ref;
-    if (dir > 0 && r.b + 1 < sys.staves.length) r.b++;
-    else if (dir < 0 && r.a > 0) r.a--;
-    else return;
-    propagate(part);
+  // a vocal or drum part never sits on a staff that has a TAB staff with it (guitar, bass)
+  function kindRefuses(part, sys, idx) {
+    const kind = partKind(part);
+    if (kind !== 'vocal' && kind !== 'drums') return '';
+    const st = sys.staves[idx];
+    if (!st.tab && !st.tabBelow) return '';
+    return `「${part.name}」にはTAB譜の付いた譜表（ギター・ベース）は選べません。${kind === 'vocal' ? 'ボーカル' : 'ドラム'}の譜表をタップしてください`;
+  }
+  // first guess from the usual band-score layout, so a new part starts on the likely staff:
+  // vocal on top, drums at the bottom, bass over a 4/5-line TAB, guitar over a 6-line TAB
+  function guessStaff(part, sys) {
+    const st = sys.staves, n = st.length;
+    const free = (i) => !ownersOf(sys, i, part).length && !kindRefuses(part, sys, i);
+    const kind = partKind(part);
+    if (kind === 'vocal') return n && free(0) ? 0 : -1;
+    if (kind === 'drums') return n && free(n - 1) ? n - 1 : -1;
+    if (kind === 'bass' || kind === 'guitar') {
+      for (let i = 0; i + 1 < n; i++) {
+        if (!st[i].tabBelow || !st[i + 1].tab) continue;
+        if ((kind === 'bass') === (st[i + 1].n <= 5) && free(i)) return i;
+      }
+    }
+    return -1;
+  }
+  function autoPick(part) {
+    if (part.ref) return false;
+    const systems = docSystems();
+    if (!systems.length) return false;
+    let sys = systems[0]; // the fullest system shows the whole band
+    for (const s of systems) if (s.staves.length > sys.staves.length) sys = s;
+    const idx = guessStaff(part, sys);
+    if (idx < 0) return false;
+    setReference(part, sys, idx);
+    return true;
+  }
+  // a tap (or a pick button) on staff idx of a system, for the part being edited
+  function applyTap(sys, idx) {
+    const part = activePart();
+    if (!covers(part.sel[sys.key], idx)) {
+      // a staff another part already uses is not taken over silently: switch to that part instead
+      // (a tap meant for the guitar while the drums are being edited must not move the drums)
+      const owners = ownersOf(sys, idx, part);
+      if (owners.length) {
+        const q = owners.find((o) => o.sel[sys.key].mode !== 'auto') || owners[0];
+        editPart(q);
+        toast(`この譜表は「${q.name}」で選択済みです。「${q.name}」の編集に切り替えました`, 4200);
+        return;
+      }
+      const no = kindRefuses(part, sys, idx);
+      if (no) { toast(no, 5000); return; }
+    }
+    tapStaff(part, sys, idx);
   }
 
   // regions & strips
@@ -4222,6 +4341,39 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
       r = E.computeRegion(pageObj, sys.si, sel.a, sel.b, { header: !!hk, headerKinds: hk, label: o.label, extraUp: o.up, extraDown: o.down });
       regionCache.set(key, r);
     }
+    // the frame as the user moved it on this system (a merged group brings its own)
+    const ed = sel.edit !== undefined ? sel.edit : editFor(part, sys, sel);
+    return ed ? applyEdit(r, ed, sys, sel.a) : r;
+  }
+  // a hand-moved frame belongs to the staves it was made for
+  const editFor = (part, sys, sel) => {
+    const e = part.edits && part.edits[sys.key];
+    return e && sel && e.a === sel.a && e.b === sel.b ? e : null;
+  };
+  function applyEdit(base, ed, sys, a) {
+    const r = Object.assign({}, base);
+    if (ed.up != null) r.up = ed.up;
+    if (ed.down != null) r.down = ed.down;
+    if (ed.x0 != null) r.x0 = ed.x0auto ? Math.min(base.x0, ed.x0) : ed.x0;
+    if (ed.x1 != null) r.x1 = ed.x1auto ? Math.max(base.x1, ed.x1) : ed.x1;
+    // an edge pulled out past the automatic cut takes everything there, also what the automatic
+    // cut gave to the neighbouring staff
+    r.masks = [];
+    if (base.maskUp && !(ed.up != null && ed.up > base.up)) r.masks.push(base.maskUp);
+    if (base.maskDn && !(ed.down != null && ed.down > base.down)) r.masks.push(base.maskDn);
+    if (base.header) {
+      if (ed.hoff) r.header = null;
+      else {
+        const hd = Object.assign({}, base.header);
+        if (ed.hfrom != null) hd.from = ed.hfrom;
+        if (ed.x0 != null) hd.x0 = Math.max(0, r.x0 - (base.x0 - base.header.x0));
+        // the band stops where a frame pulled up over it starts
+        const xm = (r.x0 + r.x1) / 2;
+        const over = r.up - (sys.staves[a].top(xm) - hd.curve(xm));
+        if (over > hd.to) hd.to = over;
+        r.header = hd.from - hd.to > 0.5 * (base.sp || 10) ? hd : null;
+      }
+    }
     return r;
   }
   // the staff ranges that a set of parts takes from one system, top to bottom; touching ranges are
@@ -4231,21 +4383,40 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     const rs = [];
     for (const p of parts) {
       const x = p.sel[sys.key];
-      if (isChosen(x)) rs.push({ a: x.a, b: x.b, part: p });
+      if (isChosen(x)) rs.push({ a: x.a, b: x.b, part: p, edit: editFor(p, sys, x) });
     }
     rs.sort((p, q) => p.a - q.a);
     const groups = [];
     for (const r of rs) {
       const last = groups[groups.length - 1];
-      if (last && r.a <= last.b + 1) last.b = Math.max(last.b, r.b);
-      else groups.push({ a: r.a, b: r.b, part: r.part });
+      if (last && r.a <= last.b + 1) {
+        if (r.b > last.b) { last.b = r.b; last.low = r; }
+        last.members.push(r);
+      } else groups.push({ a: r.a, b: r.b, part: r.part, top: r, low: r, members: [r] });
     }
     let hk = null;
     for (const p of parts) {
       const k = headerKinds(p);
       if (k) hk = (hk || []).concat(k.filter((x) => !(hk || []).includes(x)));
     }
-    return groups.map((g, i) => ({ sel: g, part: g.part, hk: i ? null : hk, region: regionFor(g.part, sys, g, i ? null : hk) }));
+    return groups.map((g, i) => {
+      const sel = { a: g.a, b: g.b, edit: mergeEdits(g) };
+      return { sel, part: g.part, hk: i ? null : hk, region: regionFor(g.part, sys, sel, i ? null : hk) };
+    });
+  }
+  // one piece cut from touching parts: its top edge (and the band above) as the upper part has
+  // it, its bottom edge as the lower part has it, wide enough for every part's frame
+  function mergeEdits(g) {
+    if (g.members.length === 1) return g.top.edit ? Object.assign({}, g.top.edit, { a: g.a, b: g.b }) : null;
+    const e = {};
+    const t = g.top.edit, l = g.low.edit;
+    if (t) { if (t.up != null) e.up = t.up; if (t.hfrom != null) e.hfrom = t.hfrom; if (t.hoff) e.hoff = true; }
+    if (l && l.down != null) e.down = l.down;
+    const x0s = g.members.map((m) => (m.edit && m.edit.x0 != null ? m.edit.x0 : null));
+    const x1s = g.members.map((m) => (m.edit && m.edit.x1 != null ? m.edit.x1 : null));
+    if (x0s.some((v) => v != null)) { e.x0 = Math.min(...x0s.filter((v) => v != null)); e.x0auto = x0s.includes(null); }
+    if (x1s.some((v) => v != null)) { e.x1 = Math.max(...x1s.filter((v) => v != null)); e.x1auto = x1s.includes(null); }
+    return Object.keys(e).length ? Object.assign(e, { a: g.a, b: g.b }) : null;
   }
   function stackStrips(list, sp) {
     const minX = Math.min(...list.map((q) => q.region.x0));
@@ -4275,7 +4446,7 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
       const mm = s.page.mmPerPx;
       const hh = ex.header ? ex.header.h : 0;
       const off = ex.header ? (ex.header.offsetX || 0) : 0;
-      const opt = (q) => [q.part.id, q.sel.a + '-' + q.sel.b, q.part.opts.label, q.part.opts.up, q.part.opts.down].join(':');
+      const opt = (q) => [q.part.id, q.sel.a + '-' + q.sel.b, q.part.opts.label, q.part.opts.up, q.part.opts.down, q.sel.edit ? JSON.stringify(q.sel.edit) : ''].join(':');
       items.push({
         key: s.key + '|' + regs.map(opt).join('+') + '|' + (regs[0].hk || []).join('+'),
         strip: ex.strip, header: ex.header, level: pr.bwLevel,
@@ -4619,6 +4790,7 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
   ];
   function go(step) {
     state.step = step;
+    state.editing = null;
     render();
     window.scrollTo({ top: 0 });
   }
@@ -4628,6 +4800,7 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     renderBar();
     renderPanel();
     renderMat();
+    document.body.classList.toggle('editing', !!state.editing);
     updateBusy();
     persist();
   }
@@ -4662,7 +4835,7 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     if (!state.sample) return null;
     return el('div', { class: 'notice' },
       el('strong', null, 'サンプルで表示中'),
-      el('p', null, '架空のバンドスコア2ページで、ドラムパートを選んだ状態です。自分の楽譜を読み込むと置き換わります。'));
+      el('p', null, '架空のバンドスコア2ページで、4つのパートを自動で選んだ状態です。自分の楽譜を読み込むと置き換わります。'));
   }
   // ---- file picking
   // The real <input type=file> is stretched over the visible button, so the tap lands on the
@@ -4886,6 +5059,38 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
         el('button', { 'aria-label': label + 'を増やす', onclick: () => set(value + step) }, '+')));
   }
 
+  // part tabs (step 3 panel, and the bar that stays above the score on phones)
+  function addPart() {
+    const names = ['ベース', 'ギター', 'ボーカル', 'キーボード'];
+    const used = new Set(state.parts.map((x) => x.name));
+    const nm = names.find((n) => !used.has(n)) || `パート${state.parts.length + 1}`;
+    const np = newPart(nm);
+    editPart(np);
+    autoPick(np);
+    render();
+  }
+  function partTabs(id, compact) {
+    const part = activePart();
+    const tabs = el('div', { class: 'tabs' + (compact ? ' compact' : ''), role: 'group', 'aria-label': '選ぶパート', id });
+    for (const pt of state.parts) {
+      const editing = pt.id === part.id;
+      tabs.append(el('button', {
+        class: 'tab', 'aria-current': editing ? 'true' : null, 'data-part': pt.id,
+        'aria-label': pt.name + (editing ? '（選択中）' : '') + (pt.ref ? '・譜表選択済み' : '・譜表未選択'),
+        onclick: () => { if (!editing) { editPart(pt); render(); } },
+      }, editing ? el('span', { class: 'sw-dot', 'aria-hidden': 'true' }) : null, pt.name,
+      pt.ref && !compact ? el('span', { class: 'done', 'aria-hidden': 'true' }, '✓') : null));
+    }
+    return tabs;
+  }
+  // output check boxes (steps 3 and 4)
+  function outputChecks(id) {
+    return el('div', { class: 'checks', role: 'group', 'aria-label': '出力するパート（複数選べます）', id },
+      state.parts.map((pt) => el('button', {
+        class: 'check', role: 'checkbox', 'aria-checked': String(pt.on), 'data-part': pt.id, disabled: !pt.ref && !pt.on,
+        onclick: () => { tapOutputChip(pt); render(); },
+      }, el('span', { class: 'box', 'aria-hidden': 'true' }), pt.name + (pt.ref ? '' : '（未選択）'))));
+  }
   function staffName(sys, i) {
     const s = sys.staves[i];
     const kind = s.tab ? `TAB ${s.n}線` : s.tabBelow ? `${s.n}線＋TAB` : `${s.n}線`;
@@ -4898,46 +5103,35 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
       el('div', { class: 'eyebrow' }, 'STEP 3'),
       el('h1', { class: 'title' }, '抜き出すパートを選ぶ'),
       el('p', { class: 'lead' }, part.ref
-        ? '同じパートを全ページから自動で選びました。黄色が切り抜く範囲です。ずれた段は、その段の正しい譜表をタップすると直せます。'
+        ? '各ページで同じパートを自動で選びました。黄色の枠が切り抜く範囲です。違う譜表にしたい段は、その段の譜表をタップしてください。'
         : `楽譜の上で「${part.name}」の譜表をタップしてください。同じパートが全ページから自動で選ばれます。`)));
     if (state.sample) p.append(sampleNotice());
-    // part chips: several can be chosen (e.g. guitar + vocal); the one with the dot is being edited
+    // part tabs: which part the taps on the score change
     const chosen = chosenParts();
-    const tabs = el('div', { class: 'tabs', role: 'group', 'aria-label': 'パート（複数選べます）' });
-    state.parts.forEach((pt) => {
-      const editing = pt.id === part.id;
-      const removable = editing && chosen.length > 1;
-      tabs.append(el('button', {
-        class: 'tab', 'aria-pressed': String(pt.on), 'data-part': pt.id,
-        'aria-label': pt.name + (editing ? '（設定中' + (removable ? '・タップで選択から外す）' : '）') : pt.on ? '（選択中・タップで設定）' : '（タップで追加）'),
-        onclick: () => { tapPartChip(pt); render(); },
-      }, editing ? el('span', { class: 'sw-dot', 'aria-hidden': 'true' }) : el('span', { class: 'chk', 'aria-hidden': 'true' }, pt.on ? '✓' : ''),
-      pt.name, removable ? el('span', { class: 'x', 'aria-hidden': 'true' }, '×') : null));
-    });
-    tabs.append(el('button', { class: 'tab add', id: 'add-part', onclick: () => {
-      const names = ['ベース', 'ギター', 'ボーカル', 'キーボード'];
-      const used = new Set(state.parts.map((x) => x.name));
-      const nm = names.find((n) => !used.has(n)) || `パート${state.parts.length + 1}`;
-      // a new part starts a new selection; tap other chips to combine
-      for (const x of state.parts) x.on = false;
-      const np = newPart(nm);
-      np.on = true;
-      state.activePart = np.id;
-      render();
-    } }, '＋ パート'));
     const nameInput = el('input', { class: 'input', id: 'part-name', value: part.name, maxlength: '20',
       onchange: (e) => { part.name = e.target.value.trim() || part.name; render(); } });
-    p.append(el('div', { class: 'sect' }, tabs,
-      el('p', { class: 'hint' }, chosen.length > 1
-        ? `「${outputName(chosen)}」を段ごとにまとめて出力します。●が付いたパートの譜表・設定を変更中です。✓のパートをタップすると切り替わり、●のパートをもう一度タップすると選択から外れます（×）。`
-        : 'ほかのパートをタップすると、複数のパートを選べます（ギター＋ボーカルなど）。選んだパートは段ごとにまとめて出力します。'),
+    p.append(el('div', { class: 'sect' },
+      el('div', { class: 'field' }, el('span', null, '選ぶパート（タップで切り替え）'), partTabs('panel-tabs')),
+      el('p', { class: 'hint' }, `楽譜の上でタップした譜表は、いま選んでいる「${part.name}」（黄色）に入ります。ほかのパートが使っている譜表をタップすると、そのパートに切り替わります。`),
       el('label', { class: 'field' }, el('span', null, 'パート名（出力の右上に印字）'), nameInput),
-      state.parts.length > 1 ? el('button', { class: 'btn ghost small', style: 'align-self:flex-start', onclick: () => {
-        state.parts = state.parts.filter((x) => x.id !== part.id);
-        state.activePart = (state.parts.find((x) => x.on) || state.parts[0]).id;
-        fixChosen();
-        render();
-      } }, 'このパートを削除') : null));
+      el('div', { class: 'row' },
+        el('button', { class: 'btn ghost small', id: 'add-part', onclick: addPart }, '＋ パートを追加'),
+        state.parts.length > 1 ? el('button', { class: 'btn ghost small', onclick: () => {
+          state.parts = state.parts.filter((x) => x.id !== part.id);
+          state.activePart = (state.parts.find((x) => x.on) || state.parts[0]).id;
+          state.editing = null;
+          fixChosen();
+          render();
+        } }, 'このパートを削除') : null)));
+    // what goes to paper: check boxes, separate from the tabs
+    if (state.parts.length > 1) {
+      const notIn = !part.on ? `（いま選んでいる「${part.name}」は出力に入っていません）` : '';
+      p.append(el('div', { class: 'sect' },
+        el('div', { class: 'field' }, el('span', null, '出力するパート'), outputChecks('join-parts')),
+        el('p', { class: 'hint' }, (chosen.length > 1
+          ? `「${outputName(chosen)}」を段ごとにまとめて1枚に出力します（④でパートごとに分けることもできます）。`
+          : 'ギター＋ボーカルのようにまとめて出力するときは、ほかのパートにもチェックを付けます。') + notIn)));
+    }
 
     if (!systems.length) {
       p.append(el('div', { class: 'sect' }, el('p', { class: 'hint' }, state.pages.length ? '五線を検出できたページがまだありません。' : 'まず楽譜を読み込んでください。'),
@@ -4946,27 +5140,29 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     }
     // reference
     if (!part.ref) {
-      const kind = partKind(part);
-      if (kind === 'vocal') {
+      // the usual place of this instrument in a band score, one tap away
+      const QUICK = { vocal: ['ボーカルの譜表を選ぶ', 'バンドスコアでは、ボーカルは各段の一番上です。'],
+        drums: ['ドラムの譜表を選ぶ', 'バンドスコアでは、ドラムは各段の一番下です。'],
+        bass: ['ベースの譜表を選ぶ', '4弦のTAB譜が付いた譜表を選びます。'],
+        guitar: ['ギターの譜表を選ぶ', '6弦のTAB譜が付いた譜表を選びます（使われていない方）。'] }[partKind(part)];
+      if (QUICK) {
         p.append(el('div', { class: 'sect' },
-          el('button', { class: 'btn', id: 'quick-pick', onclick: () => { setReference(part, systems[0], 0); render(); } }, '1段目の一番上の譜表を選ぶ'),
-          el('p', { class: 'hint' }, 'バンドスコアではボーカルが一番上にあることが多いです。')));
-      } else if (kind === 'drums' || kind === 'other') {
-        p.append(el('div', { class: 'sect' },
-          el('button', { class: 'btn', id: 'quick-pick', onclick: () => { const s = systems[0]; setReference(part, s, s.staves.length - 1); render(); } }, '1段目の一番下の譜表を選ぶ'),
-          el('p', { class: 'hint' }, 'バンドスコアではドラムが一番下にあることが多いです。')));
+          el('button', { class: 'btn', id: 'quick-pick', onclick: () => {
+            if (!autoPick(part)) toast('見つかりませんでした。楽譜の上で譜表をタップしてください', 4000);
+            render();
+          } }, QUICK[0]),
+          el('p', { class: 'hint' }, QUICK[1])));
       }
     } else {
-      const rs = systems.find((s) => s.key === part.ref.key);
-      const refText = rs ? `${rs.pageNo}ページ目・${rs.si + 1}段目の${staffName(rs, part.ref.a)}` + (part.ref.b > part.ref.a ? ` から ${part.ref.b - part.ref.a + 1}譜表` : '') : '';
       p.append(el('div', { class: 'sect' },
-        el('h2', { class: 'eyebrow' }, '基準にした譜表'),
-        el('p', null, refText),
+        el('h2', { class: 'eyebrow' }, '段ごとに選ぶ'),
+        el('p', { class: 'hint' }, `譜表をタップすると、その段だけ「${part.name}」の譜表が変わります（ギターⅠとⅡの切り替えなど）。黄色の枠をタップすると、上下左右を広げたり縮めたり、その段から削除したりできます。`),
         el('div', { class: 'row' },
-          el('button', { class: 'btn small', onclick: () => { shiftRef(part, -1); render(); } }, '▲ 1つ上へ'),
-          el('button', { class: 'btn small', onclick: () => { shiftRef(part, 1); render(); } }, '▼ 1つ下へ'),
-          el('button', { class: 'btn small', onclick: () => { extendRef(part, 1); render(); } }, '下の譜表も含める')),
-        el('button', { class: 'btn ghost small', style: 'align-self:flex-start', onclick: () => { part.ref = null; part.sel = {}; render(); } }, '選び直す')));
+          el('button', { class: 'btn small', id: 'reset-auto', onclick: () => {
+            part.ref = null; part.sel = {}; part.edits = {}; state.editing = null;
+            if (!autoPick(part)) toast('自動では見つかりませんでした。楽譜の上で譜表をタップしてください', 4000);
+            render();
+          } }, '最初の自動選択に戻す'))));
     }
     // options
     const o = part.opts;
@@ -5003,9 +5199,9 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
         if (isChosen(sel)) chosen++;
         if (flag) flagged++;
         let chip, what = '';
-        if (sel.mode === 'ref') chip = el('span', { class: 'chip ref' }, '基準');
+        if (sel.mode === 'ref') chip = el('span', { class: 'chip ok' }, '自動');
         else if (sel.mode === 'manual') chip = el('span', { class: 'chip marker' }, '手動');
-        else if (sel.mode === 'off') chip = el('span', { class: 'chip' }, '除外');
+        else if (sel.mode === 'off') chip = el('span', { class: 'chip' }, '削除');
         else if (sel.mode === 'none') chip = el('span', { class: flag ? 'chip warn' : 'chip' }, flag ? '要確認' : 'なし');
         else chip = el('span', { class: flag ? 'chip warn' : 'chip ok' }, flag ? '要確認' : '自動');
         if (isChosen(sel)) what = staffName(s, sel.a);
@@ -5013,8 +5209,12 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
         else if (sel.mode === 'off') what = '出力しません';
         const act = sel.mode === 'off'
           ? el('button', { class: 'btn ghost small', onclick: () => { part.sel[s.key] = sel.prev || { mode: 'none', conf: 1 }; render(); } }, '戻す')
-          : isChosen(sel) && sel.mode !== 'ref'
-            ? el('button', { class: 'btn ghost small', onclick: () => { part.sel[s.key] = { mode: 'off', prev: sel }; render(); } }, '除外')
+          : isChosen(sel)
+            ? el('button', { class: 'btn ghost small', onclick: () => {
+              part.sel[s.key] = { mode: 'off', prev: sel };
+              if (state.editing && state.editing.key === s.key) state.editing = null;
+              render();
+            } }, '削除')
             : el('span');
         list.append(el('li', { class: flag ? 'flag' : null },
           el('span', { class: 'where' }, `P${s.pageNo}・${s.si + 1}段`),
@@ -5026,13 +5226,12 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
           el('span', null, el('b', null, `${chosen}/${systems.length}`), '段を選択'),
           flagged ? el('span', { style: 'color:var(--warn)' }, el('b', { style: 'color:var(--warn)' }, String(flagged)), '段 要確認') : el('span', null, '要確認なし')),
         list,
-        el('p', { class: 'hint' }, '選ばれている譜表をもう一度タップすると、その段を除外します。'),
+        el('p', { class: 'hint' }, '出力しない段は、楽譜の枠をタップして「この枠を削除」か、この一覧の「削除」で外せます。'),
         el('button', { class: 'btn primary wide', disabled: !chosen, onclick: () => go('output') }, 'A4出力へ進む')));
     }
   }
 
   function panelOutput(p) {
-    const part = activePart();
     const groups = outputGroups();
     const lay = groups.length ? layout(groups) : { pages: [], size: 1, tooSmall: false };
     const { pages } = lay;
@@ -5050,13 +5249,9 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
         el('span', null, 'A4 ', el('span', { class: 'num' }, '210×297mm')),
         el('span', null, el('b', null, String(pages.length)), 'ページ'),
         el('span', null, el('b', null, String(nStrips)), '段'))));
-    // parts to print: the same chips as in step 3
+    // parts to print: the same check boxes as in step 3
     const chosen = chosenParts();
-    const chips = el('div', { class: 'tabs', role: 'group', 'aria-label': '出力するパート（複数選べます）', id: 'out-parts' },
-      state.parts.map((pt) => el('button', {
-        class: 'tab', 'aria-pressed': String(pt.on), 'data-part': pt.id, disabled: !pt.ref && !pt.on,
-        onclick: () => { tapOutputChip(pt); render(); },
-      }, el('span', { class: 'chk', 'aria-hidden': 'true' }, pt.on ? '✓' : ''), pt.name + (pt.ref ? '' : '（未選択）'))));
+    const chips = outputChecks('out-parts');
     const partSel = chosen.length > 1 ? el('select', { class: 'select', id: 'out-part', onchange: (e) => { state.outPart = e.target.value; render(); } },
       el('option', { value: 'combined', selected: state.outPart !== 'separate' }, `${outputName(chosen)}を段ごとにまとめる`),
       el('option', { value: 'separate', selected: state.outPart === 'separate' }, 'パートごとに別のページにする')) : null;
@@ -5279,38 +5474,191 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     if (!state.pages.length) return matEmpty(m);
     m.textContent = '';
     const part = activePart();
+    const ch = chosenParts();
     m.append(el('div', { class: 'matbar' },
-      el('span', { class: 'label' }, (() => {
-        const ch = chosenParts();
-        if (!part.ref) return ch.length > 1 ? `「${part.name}」の譜表をタップ（${outputName(ch)}）` : `「${part.name}」の譜表をタップ`;
-        return ch.length > 1 ? `「${outputName(ch)}」を選択中・${part.name}を設定中` : `「${part.name}」を選択中`;
-      })(), ' ', el('span', { class: 'num' }, `${systems.length}段`)),
+      el('span', { class: 'label' }, part.ref ? `「${part.name}」を選択中` : `「${part.name}」の譜表をタップしてください`,
+        ch.length > 1 && part.on ? `（出力：${outputName(ch)}）` : '', ' ', el('span', { class: 'num' }, `${systems.length}段`)),
       el('div', { class: 'row' },
         el('button', { class: 'btn small jump', onclick: () => root.panel.scrollIntoView({ behavior: 'smooth' }) }, '設定・一覧 ↓'),
         matZoomBar('', () => state.zoom, (z) => { state.zoom = z; render(); }))));
+    // which part a tap goes to stays in sight while scrolling through the pages (phones)
+    const barTabs = partTabs('mat-tabs', true);
+    m.append(el('div', { class: 'partbar' }, barTabs));
     const scroller = el('div', { class: 'scroller' + (state.zoom > 1 ? ' zoomed' : '') });
     const sheets = el('div', { class: 'sheets', style: `width:${state.zoom > 1 ? Math.round(state.zoom * 100) + '%' : '100%'};min-width:${state.zoom > 1 ? Math.round(state.zoom * 100) + '%' : '0'}` });
     const maxW = Math.round(820 * Math.min(1, state.zoom));
+    const draws = [];
+    const holders = new Map();
+    for (const id of sheetImgs.keys()) if (!state.pages.some((pg) => pg.id === id)) sheetImgs.delete(id);
     state.pages.forEach((pg, i) => {
       const wrap = el('div', { class: 'sheet-wrap', style: `--sheet-max:${state.zoom > 1 ? '100%' : maxW + 'px'}` },
         el('div', { class: 'sheet-cap' }, el('span', null, `P${i + 1}・${pg.name}`), el('span', { class: 'num' }, pg.status === 'done' ? `${pg.proc.det.systems.length}段` : (pg.message || ''))));
       if (!pg.viewURL) { wrap.append(el('div', { class: 'sheet pending a4' }, pg.message || '処理を待っています')); sheets.append(wrap); return; }
-      const img = el('img', { src: pg.viewURL, alt: `${i + 1}ページ目`, draggable: 'false' });
+      const img = sheetImg(pg, i);
       const ov = el('canvas', { class: 'ov', 'aria-label': `${i + 1}ページ目の譜表（タップで選択）` });
       const sheet = el('div', { class: 'sheet' }, img, ov);
       if (pg.status === 'busy' || pg.status === 'wait') sheet.append(el('div', { class: 'state' }, pg.message || '処理を待っています'));
       wrap.append(sheet);
       sheets.append(wrap);
       if (pg.status === 'done') {
-        const draw = () => drawOverlay(ov, img, pg);
-        img.addEventListener('load', draw);
-        if (img.complete) requestAnimationFrame(draw);
+        const draw = () => { if (ov.isConnected) drawOverlay(ov, img, pg); };
+        if (!img.complete) img.addEventListener('load', draw, { once: true });
+        draws.push(draw);
         ov.addEventListener('click', (e) => onSheetTap(e, ov, pg));
+        holders.set(pg.id, { sheet, ov, img });
       }
     });
     scroller.append(sheets);
     m.append(scroller);
     if (isTouch && state.zoom <= 1) m.insertBefore(el('p', { class: 'hint', style: 'color:var(--mat-text);margin:-6px 0 12px' }, '譜表が小さいときは「＋」で拡大してからタップすると選びやすくなります。'), scroller);
+    // the images keep their size while loading, so the highlights can be drawn right away
+    for (const d of draws) d();
+    // one frame being adjusted by hand: handles on its edges and a bar with what can be done to it
+    const ed = editTarget();
+    if (ed) {
+      const holder = holders.get(ed.sys.page.id);
+      if (holder) addHandles(holder, ed);
+      m.append(editBar(ed));
+    }
+    // keep the part being edited visible in the scrolling tab bar
+    const cur = barTabs.querySelector('[aria-current="true"]');
+    if (cur && barTabs.scrollWidth > barTabs.clientWidth) {
+      const l = cur.offsetLeft - barTabs.offsetLeft, r = l + cur.offsetWidth;
+      if (l < barTabs.scrollLeft || r > barTabs.scrollLeft + barTabs.clientWidth) barTabs.scrollLeft = Math.max(0, l - 24);
+    }
+  }
+  // ---- adjusting a frame by hand
+  function editTarget() {
+    const e = state.editing;
+    if (!e) return null;
+    const part = state.parts.find((p) => p.id === e.part);
+    const sys = part && state.step === 'parts' ? docSystems().find((s) => s.key === e.key) : null;
+    const sel = sys && part.sel[sys.key];
+    if (!part || part !== activePart() || !sys || !isChosen(sel)) { state.editing = null; return null; }
+    return { part, sys, sel };
+  }
+  // the hand-made frame of the part on this system, made on first use; a frame moved by hand pins
+  // the system's choice, so later changes on other systems leave it alone
+  function ensureEdit(part, sys) {
+    let sel = part.sel[sys.key];
+    if (sel.mode === 'auto') sel = part.sel[sys.key] = { mode: 'manual', a: sel.a, b: sel.b, conf: 1 };
+    const cur = part.edits[sys.key];
+    if (cur && cur.a === sel.a && cur.b === sel.b) return cur;
+    return (part.edits[sys.key] = { a: sel.a, b: sel.b });
+  }
+  const EDGE_NAMES = { top: '枠の上の辺', bottom: '枠の下の辺', left: '枠の左の辺', right: '枠の右の辺', htop: '上の記号の帯の上の辺' };
+  function handlePos(ed, edge) {
+    const { part, sys } = ed;
+    const sel = part.sel[sys.key];
+    const pr = sys.page.proc;
+    const r = regionFor(part, sys, sel);
+    const xAt = (f) => r.x0 + (r.x1 - r.x0) * f;
+    const top = (x) => r.topCurve(x) - r.up, bot = (x) => r.botCurve(x) + r.down;
+    let x, y;
+    if (edge === 'top') { x = xAt(0.4); y = top(x); }
+    else if (edge === 'bottom') { x = xAt(0.6); y = bot(x); }
+    else if (edge === 'left') { x = r.x0; y = (top(x) + bot(x)) / 2; }
+    else if (edge === 'right') { x = r.x1; y = (top(x) + bot(x)) / 2; }
+    else { if (!r.header) return null; x = xAt(0.22); y = r.header.curve(x) - r.header.from; }
+    return { x: (x / pr.w) * 100, y: (y / pr.h) * 100 };
+  }
+  function addHandles(holder, ed) {
+    for (const edge of ['htop', 'top', 'bottom', 'left', 'right']) {
+      const pos = handlePos(ed, edge);
+      if (!pos) continue;
+      const h = el('div', { class: 'hdl hdl-' + edge, 'data-edge': edge, role: 'slider', 'aria-label': EDGE_NAMES[edge] + '（ドラッグで移動）', style: `left:${pos.x}%;top:${pos.y}%` },
+        el('span', { class: 'knob', 'aria-hidden': 'true' }));
+      h.addEventListener('pointerdown', (e) => dragEdge(e, h, holder, ed, edge));
+      h.addEventListener('click', (e) => e.stopPropagation());
+      holder.sheet.append(h);
+    }
+  }
+  function placeHandles(holder, ed) {
+    for (const h of holder.sheet.querySelectorAll('.hdl')) {
+      const pos = handlePos(ed, h.dataset.edge);
+      if (pos) { h.style.left = pos.x + '%'; h.style.top = pos.y + '%'; h.hidden = false; } else h.hidden = true;
+    }
+  }
+  function dragEdge(e, h, holder, ed, edge) {
+    e.preventDefault();
+    e.stopPropagation();
+    try { h.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
+    const { part, sys } = ed;
+    const pr = sys.page.proc, sp = pr.det.metrics.space;
+    const edit = ensureEdit(part, sys);
+    const sel = part.sel[sys.key];
+    const A = sys.staves[sel.a], B = sys.staves[sel.b];
+    h.classList.add('drag');
+    let raf = 0;
+    const move = (ev) => {
+      const rc = holder.sheet.getBoundingClientRect();
+      const x = ((ev.clientX - rc.left) / rc.width) * pr.w, y = ((ev.clientY - rc.top) / rc.height) * pr.h;
+      const r = regionFor(part, sys, sel);
+      const xm = (r.x0 + r.x1) / 2;
+      const H = Math.max(1, B.bottom(xm) - A.top(xm));
+      if (edge === 'top') edit.up = clampN(A.top(xm) - y, -0.45 * H, A.top(xm));
+      else if (edge === 'bottom') edit.down = clampN(y - B.bottom(xm), -0.45 * H, pr.h - 1 - B.bottom(xm));
+      else if (edge === 'left') edit.x0 = clampN(x, 0, r.x1 - 3 * sp);
+      else if (edge === 'right') edit.x1 = clampN(x, r.x0 + 3 * sp, pr.w - 1);
+      else if (edge === 'htop' && r.header) edit.hfrom = clampN(r.header.curve(xm) - y, r.header.to + 0.6 * sp, r.header.curve(xm));
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; drawOverlay(holder.ov, holder.img, sys.page); placeHandles(holder, ed); });
+    };
+    const end = () => {
+      h.removeEventListener('pointermove', move);
+      h.removeEventListener('pointerup', end);
+      h.removeEventListener('pointercancel', end);
+      render();
+    };
+    h.addEventListener('pointermove', move);
+    h.addEventListener('pointerup', end);
+    h.addEventListener('pointercancel', end);
+  }
+  const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function editBar(ed) {
+    const { part, sys, sel } = ed;
+    const edit = editFor(part, sys, sel);
+    const where = `P${sys.pageNo}・${sys.si + 1}段目`;
+    const band = !!regionFor(part, sys, { a: sel.a, b: sel.b, edit: null }).header;
+    return el('div', { class: 'editbar', role: 'region', 'aria-label': '枠の調整' },
+      el('div', { class: 'eb-row' },
+        el('span', { class: 'eb-title' }, `${where}「${part.name}」の枠`),
+        el('button', { class: 'btn primary small', id: 'edit-done', onclick: () => { state.editing = null; render(); } }, '完了')),
+      el('p', { class: 'eb-hint' }, '枠のふちの丸をドラッグすると、上下左右を広げたり縮めたりできます。'),
+      el('div', { class: 'eb-row eb-acts' },
+        el('button', { class: 'btn small danger', id: 'edit-del', onclick: () => {
+          part.sel[sys.key] = { mode: 'off', prev: sel };
+          delete part.edits[sys.key];
+          state.editing = null;
+          toast(`${where}の「${part.name}」を削除しました。その段の譜表をタップすると戻せます`, 4200);
+          render();
+        } }, 'この枠を削除'),
+        edit ? el('button', { class: 'btn small', id: 'edit-reset', onclick: () => { delete part.edits[sys.key]; render(); } }, '枠を元に戻す') : null,
+        band ? el('button', { class: 'btn small', id: 'edit-band', onclick: () => {
+          const e2 = ensureEdit(part, sys);
+          e2.hoff = !e2.hoff;
+          render();
+        } }, edit && edit.hoff ? '上の記号を戻す' : '上の記号を消す') : null,
+        el('button', { class: 'btn small', id: 'edit-all', onclick: () => {
+          applyToAll(part, sys);
+          state.editing = null;
+          toast(`「${part.name}」の全部の段を、${where}と同じ譜表で選び直しました`, 4200);
+          render();
+        } }, '全部の段をこの譜表に')));
+  }
+  // page images of the part step are reused between renders: a fresh image has no height until it
+  // has loaded, which made the whole page jump under the finger after every tap
+  const sheetImgs = new Map();
+  function sheetImg(pg, i) {
+    let img = sheetImgs.get(pg.id);
+    if (!img || img.dataset.src !== pg.viewURL) {
+      img = el('img', { draggable: 'false', decoding: 'sync' });
+      if (pg.viewW) { img.width = pg.viewW; img.height = pg.viewH; }
+      img.dataset.src = pg.viewURL;
+      img.src = pg.viewURL;
+      sheetImgs.set(pg.id, img);
+    }
+    img.alt = `${i + 1}ページ目`;
+    return img;
   }
   function drawOverlay(cv, img, pg) {
     const rect = img.getBoundingClientRect();
@@ -5348,15 +5696,23 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
       const by0 = (first.top(first.xL) - 2) * k, by1 = (last.bottom(last.xL) + 2) * k;
       g.fillStyle = 'rgba(29,90,77,0.8)';
       g.fillRect(bx - 2 * dpr, by0, 3 * dpr, by1 - by0);
-      // selection: the part being edited in yellow, the other chosen parts in blue
-      const shown = [part, ...chosenParts().filter((q) => q !== part && q.ref)];
+      // selections: the part being edited in yellow (drawn last, on top), the other printed parts
+      // in blue, the remaining parts as a grey outline. Each carries its name, so a staff that went
+      // to the wrong part is easy to spot.
+      const others = state.parts.filter((q) => q !== part && q.ref);
+      const shown = [...others.filter((q) => !q.on), ...others.filter((q) => q.on), part];
+      const tags = [];
       for (const q of shown) {
         const qs = q.sel[s.key];
         if (!isChosen(qs)) continue;
         const r = regionFor(q, s, qs);
         const mine = q === part;
         const flag = mine && needsCheck(qs);
-        const fill = mine ? marker : '#3d7fd6';
+        // the frame being adjusted by hand: solid edge, stronger fill
+        const adj = mine && state.editing && state.editing.part === q.id && state.editing.key === s.key;
+        const col = mine ? { fill: marker, a: adj ? 0.38 : 0.3, line: flag ? '#b0500f' : '#d9481f', tag: marker, text: '#2a1d00', w: adj ? 2.6 : 1.6 }
+          : q.on ? { fill: '#3d7fd6', a: 0.2, line: '#2a64b0', tag: '#2a64b0', text: '#fff', w: 1.6 }
+            : { fill: null, a: 0, line: 'rgba(84,98,92,0.75)', tag: '#5d6b65', text: '#fff', w: 1.1 };
         const path = (topF, off1, botF, off2) => {
           g.beginPath();
           const N = 16;
@@ -5365,36 +5721,47 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
           g.closePath();
         };
         path(r.topCurve, r.up, r.botCurve, r.down);
-        g.fillStyle = hexA(fill, mine ? 0.3 : 0.2);
-        g.fill();
-        g.setLineDash([6 * dpr, 4 * dpr]);
-        g.lineWidth = 1.6 * dpr;
-        g.strokeStyle = mine ? (flag ? '#b0500f' : '#d9481f') : '#2a64b0';
+        if (col.fill) {
+          g.fillStyle = hexA(col.fill, col.a);
+          g.fill();
+        }
+        g.setLineDash(adj ? [] : [6 * dpr, 4 * dpr]);
+        g.lineWidth = col.w * dpr;
+        g.strokeStyle = col.line;
         g.stroke();
         if (r.header && mine) {
           const hd = r.header;
           path(hd.curve, hd.from, hd.curve, -hd.to);
-          g.fillStyle = hexA(fill, 0.14);
+          g.fillStyle = hexA(col.fill, 0.14);
           g.fill();
           g.stroke();
         }
         g.setLineDash([]);
-        if (!mine) {
-          // name of the other part at its right end
-          const fs = Math.max(10, 10 * dpr);
-          g.font = `600 ${fs}px "IBM Plex Sans JP", sans-serif`;
-          const tw = g.measureText(q.name).width + 10 * dpr;
-          const tx = r.x1 * k - tw, ty = (r.topCurve(r.x1) - r.up) * k;
-          g.fillStyle = '#2a64b0';
-          roundRect(g, tx, ty, tw, fs + 6 * dpr, 4 * dpr);
-          g.fill();
-          g.fillStyle = '#fff';
-          g.textBaseline = 'top';
-          g.fillText(q.name, tx + 5 * dpr, ty + 3 * dpr);
+        tags.push({ name: mine ? '● ' + q.name : q.name, mine, col, x: r.x1 * k, y: (r.topCurve(r.x1) - r.up) * k });
+      }
+      // part names at the right end of each cut-out, moved aside where they would overlap
+      g.textBaseline = 'top';
+      const placed = [];
+      for (const t of tags.reverse()) {
+        const fs = Math.max(9, (t.mine ? 10 : 9) * dpr);
+        g.font = `600 ${fs}px "IBM Plex Sans JP", sans-serif`;
+        const tw = g.measureText(t.name).width + 8 * dpr, th = fs + 5 * dpr;
+        let tx = t.x - tw;
+        const ty = t.y;
+        for (const o of placed) {
+          if (ty < o.y + o.h && ty + th > o.y && tx < o.x + o.w && tx + tw > o.x) tx = o.x - tw - 3 * dpr;
         }
+        placed.push({ x: tx, y: ty, w: tw, h: th });
+        g.globalAlpha = t.mine ? 1 : 0.85;
+        g.fillStyle = t.col.tag;
+        roundRect(g, tx, ty, tw, th, 4 * dpr);
+        g.fill();
+        g.globalAlpha = 1;
+        g.fillStyle = t.col.text;
+        g.fillText(t.name, tx + 4 * dpr, ty + 2.5 * dpr);
       }
       // tag
-      const tag = sel ? (sel.mode === 'ref' ? '基準' : sel.mode === 'manual' ? '手動' : sel.mode === 'off' ? '除外' : needsCheck(sel) ? '要確認' : sel.mode === 'none' ? 'なし' : '') : '';
+      const tag = sel ? (sel.mode === 'manual' ? '手動' : sel.mode === 'off' ? '削除' : needsCheck(sel) ? '要確認' : sel.mode === 'none' ? 'なし' : '') : '';
       if (tag) {
         const fs = Math.max(10, 11 * dpr);
         g.font = `600 ${fs}px "IBM Plex Sans JP", sans-serif`;
@@ -5424,6 +5791,19 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     const n = parseInt(m[1], 16);
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   }
+  // which frame of the part (the staves, or the band of marks above the system) holds a point
+  function frameAt(part, sys, x, y) {
+    const sel = part.sel[sys.key];
+    if (!isChosen(sel)) return null;
+    const r = regionFor(part, sys, sel);
+    if (x < r.x0 || x > r.x1) return null;
+    if (y >= r.topCurve(x) - r.up && y <= r.botCurve(x) + r.down) return 'main';
+    if (r.header) {
+      const t = r.header.curve(x);
+      if (y >= t - r.header.from && y <= t - r.header.to) return 'head';
+    }
+    return null;
+  }
   function onSheetTap(e, cv, pg) {
     const r = cv.getBoundingClientRect();
     const pr = pg.proc;
@@ -5431,8 +5811,20 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     const y = ((e.clientY - r.top) / r.height) * pr.h;
     const sp = pr.det.metrics.space;
     const cssTol = (18 / r.width) * pr.w;
+    const here = docSystems().filter((q) => q.page === pg);
+    const part = activePart();
+    // while a frame is being adjusted, a tap elsewhere only ends that
+    if (state.editing) {
+      const s = here.find((q) => q.key === state.editing.key);
+      if (!(s && state.editing.part === part.id && frameAt(part, s, x, y))) { state.editing = null; render(); }
+      return;
+    }
+    // a tap on the part's own frame opens it for adjusting (edges, delete)
+    for (const s of here) {
+      if (frameAt(part, s, x, y)) { state.editing = { part: part.id, key: s.key }; render(); return; }
+    }
     let best = null, bd = Infinity, inside = false;
-    for (const s of docSystems().filter((q) => q.page === pg)) {
+    for (const s of here) {
       const first = s.staves[0], last = s.staves[s.staves.length - 1];
       const xs = Math.max(first.xL, Math.min(first.xR, x));
       const inSys = x >= first.xL - 3 * sp && x <= first.xR + 2 * sp && y >= first.top(xs) - 2 * sp && y <= last.bottom(xs) + 4 * sp;
@@ -5447,8 +5839,7 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
     }
     // anywhere inside a system picks one of its staves; outside, only close taps count
     if (!best || (!inside && bd > Math.max(2.2 * sp, cssTol))) return;
-    const part = activePart();
-    tapStaff(part, best.s, best.idx);
+    applyTap(best.s, best.idx);
     render();
   }
 
@@ -5508,7 +5899,6 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
       addPage({ name: `サンプル p${i + 1}`, srcType: 'image', file: blob, kind: 'flat' });
     }
     state.step = 'parts';
-    activePart().name = activePart().name || 'ドラム';
     render();
     runQueue();
   }
@@ -5541,7 +5931,7 @@ window.BSX_SAMPLE = ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABNgAAAbaAgMA
       clearTimeout(rt);
       rt = setTimeout(() => { if (state.step === 'parts') renderMat(); }, 150);
     });
-    window.PartCutter = { state, prefs, addFiles, go, loadSample, docSystems, layout, outputGroups, drawOutPage, headingText, tapStaff, render, exportPdf, sourceCanvas };
+    window.PartCutter = { state, prefs, addFiles, go, loadSample, docSystems, layout, outputGroups, drawOutPage, headingText, tapStaff, applyTap, autoPick, editPart, render, exportPdf, sourceCanvas };
     render(); // starts empty; the sample is one tap away on the empty mat
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
